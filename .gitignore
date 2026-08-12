@@ -1,0 +1,10 @@
+# Xcode user-specific files and build output
+DerivedData/
+build/
+*.xcuserstate
+xcuserdata/
+*.xcscmblueprint
+*.xccheckout
+
+# macOS Finder metadata
+.DS_Store
