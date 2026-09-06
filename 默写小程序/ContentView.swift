@@ -40,7 +40,7 @@ struct ContentView: View {
                         Image(systemName: "text.book.closed.fill")
                             .font(.system(size: 42))
                             .foregroundStyle(.blue)
-                        Text("默写小程序")
+                        Text("简单默")
                             .font(.system(.largeTitle, design: .rounded).weight(.bold))
                         Text("粘贴词语，逐个听写")
                             .font(.headline)
@@ -53,6 +53,14 @@ struct ContentView: View {
                                 Text("默写内容").font(.headline)
                                 Spacer()
                                 Text("共 \(words.count) 个").foregroundStyle(.secondary)
+                                Button {
+                                    inputText = ""
+                                } label: {
+                                    Label("清空", systemImage: "xmark.circle")
+                                }
+                                .buttonStyle(.borderless)
+                                .disabled(inputText.isEmpty)
+                                .accessibilityIdentifier("clearInputButton")
                             }
                             TextEditor(text: $inputText)
                                 .font(.body)
