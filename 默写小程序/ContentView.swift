@@ -16,6 +16,10 @@ struct ContentView: View {
     @AppStorage("dictation.advanceAfter") private var advanceAfterSeconds = DictationTimingConfiguration.defaultAdvanceAfterSeconds
     @Environment(\.scenePhase) private var scenePhase
 
+    /// 响应式布局：中央内容最大宽度。
+    /// iPhone / 小窗口自然收缩；iPad 横屏限制阅读宽度，避免无限拉宽。
+    private static let maxContentWidth: CGFloat = 960
+
     private var words: [String] { DictationCore.parseWords(from: inputText) }
     private var timing: DictationTimingConfiguration {
         DictationTimingConfiguration(repeatAfterSeconds: repeatAfterSeconds, advanceAfterSeconds: advanceAfterSeconds)
@@ -77,34 +81,49 @@ struct ContentView: View {
 
                 }
                 .padding()
-                .frame(maxWidth: 720)
+                .frame(maxWidth: Self.maxContentWidth)
+                .frame(maxWidth: .infinity)
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                HStack(spacing: 12) {
-                    NavigationLink {
-                        DictationSettingsView(
-                            session: session,
-                            shuffleWords: $shuffleWords,
-                            repeatAfterSeconds: $repeatAfterSeconds,
-                            advanceAfterSeconds: $advanceAfterSeconds,
-                            speechRate: $speechRate
-                        )
-                    } label: {
-                        Label("设置", systemImage: "gearshape")
-                            .padding(.vertical, 8)
+                // 内层 ViewThatFits 优先横排，窄窗口 / 大字号时退化为竖排；
+                // 外层 frame 链先限制内容宽度（960），再占满整个窗口宽度，
+                // 使 ultraThinMaterial 背景横向铺满窗口而不是只覆盖中央内容。
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 12) {
+                        settingsLink()
+                        startButton
                     }
-                    .buttonStyle(.bordered)
-                    .controlSize(.large)
-
-                    startButton
+                    VStack(spacing: 12) {
+                        settingsLink(fillWidth: true)
+                        startButton
+                    }
                 }
-                .frame(maxWidth: 720)
                 .padding(.horizontal)
                 .padding(.vertical, 10)
+                .frame(maxWidth: Self.maxContentWidth)
+                .frame(maxWidth: .infinity)
                 .background(.ultraThinMaterial)
             }
             .background(Color(uiColor: .systemGroupedBackground).ignoresSafeArea())
         }
+    }
+
+    private func settingsLink(fillWidth: Bool = false) -> some View {
+        NavigationLink {
+            DictationSettingsView(
+                session: session,
+                shuffleWords: $shuffleWords,
+                repeatAfterSeconds: $repeatAfterSeconds,
+                advanceAfterSeconds: $advanceAfterSeconds,
+                speechRate: $speechRate
+            )
+        } label: {
+            Label("设置", systemImage: "gearshape")
+                .frame(maxWidth: fillWidth ? .infinity : nil)
+                .padding(.vertical, 8)
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.large)
     }
 
     private var startButton: some View {
@@ -121,79 +140,120 @@ struct ContentView: View {
     }
 
     private var dictatingView: some View {
-        VStack(spacing: 26) {
-            HStack {
-                Button("结束") { session.returnToSetup() }
+        // 全屏背景铺满整个窗口，实际内容限制在中央 960pt 内。
+        ZStack {
+            Color(uiColor: .systemGroupedBackground)
+                .ignoresSafeArea()
+
+            VStack(spacing: 26) {
+                HStack {
+                    Button("结束") { session.returnToSetup() }
+                    Spacer()
+                    Text("第 \(session.currentIndex + 1) 个，共 \(session.totalCount) 个")
+                        .font(.headline.monospacedDigit())
+                }
+                ProgressView(value: session.progress).tint(.blue)
                 Spacer()
-                Text("第 \(session.currentIndex + 1) 个，共 \(session.totalCount) 个")
-                    .font(.headline.monospacedDigit())
-            }
-            ProgressView(value: session.progress).tint(.blue)
-            Spacer()
-            Image(systemName: "speaker.wave.3.fill")
-                .font(.system(size: 86))
-                .foregroundStyle(.blue)
-                .accessibilityHidden(true)
-            Text("正在默写")
-                .font(.system(.largeTitle, design: .rounded).weight(.bold))
-            Text("答案已隐藏，请听语音").foregroundStyle(.secondary)
-            VStack(spacing: 4) {
-                Text("还剩 \(session.secondsRemaining) 秒")
-                    .font(.system(size: 34, weight: .bold, design: .rounded))
-                    .monospacedDigit()
-                Text("将在开始后 \(session.timing.advanceAfterSeconds) 秒自动进入下一个")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
-            .foregroundStyle(countdownColor)
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel("本词剩余 \(session.secondsRemaining) 秒")
-            HStack(spacing: 14) {
-                Button {
-                    session.repeatCurrent()
-                } label: {
-                    Label("重复读两遍", systemImage: "arrow.counterclockwise")
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 12)
+                Image(systemName: "speaker.wave.3.fill")
+                    .font(.system(size: 86))
+                    .foregroundStyle(.blue)
+                    .accessibilityHidden(true)
+                Text("正在默写")
+                    .font(.system(.largeTitle, design: .rounded).weight(.bold))
+                Text("答案已隐藏，请听语音").foregroundStyle(.secondary)
+                VStack(spacing: 4) {
+                    Text("还剩 \(session.secondsRemaining) 秒")
+                        .font(.system(size: 34, weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                    Text("将在开始后 \(session.timing.advanceAfterSeconds) 秒自动进入下一个")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
                 }
-                .buttonStyle(.bordered)
-                .controlSize(.large)
-                Button {
-                    session.next()
-                } label: {
-                    Label("下一个", systemImage: "forward.fill")
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 12)
+                .foregroundStyle(countdownColor)
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel("本词剩余 \(session.secondsRemaining) 秒")
+                // 正常宽度横排；窄窗口 / 大字号空间不足时自动退化为竖排。
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 14) {
+                        repeatCurrentButton
+                        nextButton
+                    }
+                    VStack(spacing: 14) {
+                        repeatCurrentButton
+                        nextButton
+                    }
                 }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
+                Spacer()
             }
-            Spacer()
+            .padding()
+            .frame(maxWidth: Self.maxContentWidth, maxHeight: .infinity)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .padding()
-        .frame(maxWidth: 720, maxHeight: .infinity)
-        .background(Color(uiColor: .systemGroupedBackground).ignoresSafeArea())
+    }
+
+    private var repeatCurrentButton: some View {
+        Button {
+            session.repeatCurrent()
+        } label: {
+            Label("重复读两遍", systemImage: "arrow.counterclockwise")
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 12)
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.large)
+    }
+
+    private var nextButton: some View {
+        Button {
+            session.next()
+        } label: {
+            Label("下一个", systemImage: "forward.fill")
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 12)
+        }
+        .buttonStyle(.borderedProminent)
+        .controlSize(.large)
     }
 
     private var finishedView: some View {
-        VStack(spacing: 22) {
-            Spacer()
-            Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: 90))
-                .foregroundStyle(.green)
-            Text("默写结束")
-                .font(.system(.largeTitle, design: .rounded).weight(.bold))
-            Text("今天完成了 \(session.totalCount) 个词语").foregroundStyle(.secondary)
-            HStack(spacing: 14) {
-                Button("修改词语") { session.returnToSetup() }.buttonStyle(.bordered)
-                Button("再默写一遍") { session.restart() }.buttonStyle(.borderedProminent)
+        // 全屏背景铺满整个窗口，实际内容限制在中央 960pt 内。
+        ZStack {
+            Color(uiColor: .systemGroupedBackground)
+                .ignoresSafeArea()
+
+            VStack(spacing: 22) {
+                Spacer()
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.system(size: 90))
+                    .foregroundStyle(.green)
+                Text("默写结束")
+                    .font(.system(.largeTitle, design: .rounded).weight(.bold))
+                Text("今天完成了 \(session.totalCount) 个词语").foregroundStyle(.secondary)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 14) {
+                        editWordsButton
+                        restartButton
+                    }
+                    VStack(spacing: 14) {
+                        editWordsButton
+                        restartButton
+                    }
+                }
+                .controlSize(.large)
+                Spacer()
             }
-            .controlSize(.large)
-            Spacer()
+            .padding()
+            .frame(maxWidth: Self.maxContentWidth, maxHeight: .infinity)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .padding()
-        .frame(maxWidth: 720, maxHeight: .infinity)
-        .background(Color(uiColor: .systemGroupedBackground).ignoresSafeArea())
+    }
+
+    private var editWordsButton: some View {
+        Button("修改词语") { session.returnToSetup() }.buttonStyle(.bordered)
+    }
+
+    private var restartButton: some View {
+        Button("再默写一遍") { session.restart() }.buttonStyle(.borderedProminent)
     }
 
     private var countdownColor: Color {
