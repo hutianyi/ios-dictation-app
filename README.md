@@ -1,51 +1,36 @@
-# 简单默（iOS / iPadOS）
+# Simple Dictation (简单默) for iPhone and iPad
 
-App 对用户显示为“简单默”；`默写小程序` 保留为内部 Xcode 工程和 target 名称。
+Turn a pasted list of Chinese or English words into a spoken spelling or dictation exercise. The SwiftUI app reads one item at a time with on-device system voices and gives the learner time to write it down.
 
-一个简单的中文、英文词语默写 App。粘贴词语后，逐个朗读；支持自动重读、自动进入下一个词、手动重复和倒计时。
+[Source release](https://github.com/hutianyi/ios-dictation-app/releases/latest) · [中文说明与语音排查](#中文说明与语音排查)
 
-## 功能
+## Start a session
 
-- 输入文本后按空格、换行、逗号或分号分词。
-- 首页提供「清空」按钮，可一键清除上次保留的默写内容。
-- 自动识别中文和英文：中文使用系统中文朗读声音，英文使用系统英语声音。
-- 每个词首次朗读两遍；可手动「重复读两遍」或点「下一个」。
-- 自动重读、自动切词和朗读速度可在「设置」中调整。
-- 默写期间保持屏幕常亮；即使设备静音，仍会播放默写语音。
-- 回到主屏幕后提示默写未完成；重新打开后按真实经过时间校正倒计时。
-- 原生 SwiftUI，支持 iPhone、iPad，最低 iOS / iPadOS 16.0；不使用第三方依赖或网络服务。
+1. Paste a word list. Spaces, newlines, commas, and semicolons separate items.
+2. Start dictation. The app selects a Chinese or English system voice for each item and reads it twice.
+3. Use the repeat and next controls as needed. Settings control automatic repeat, automatic advance, and speech rate.
 
-## 在自己的设备上安装
+The app keeps the screen awake during a session, plays even in silent mode, and adjusts the countdown for elapsed time when reopened. The **清空** button clears the previous list. Words and settings stay on the device. The project has no third-party dependencies or network service.
 
-这是源代码工程，不是可直接安装的 IPA。你需要一台 Mac 和 Xcode。
+## Build and install from source
 
-1. 安装最新版 Xcode，并在 Xcode > Settings > Accounts 中登录自己的 Apple 账户。
-2. 下载或克隆本仓库，双击打开 `默写小程序.xcodeproj`。
-3. 点击左侧最上方的蓝色项目图标，再选 TARGETS 下的「默写小程序」。
-4. 打开 **Signing & Capabilities**：
-   - 勾选 **Automatically manage signing**；
-   - Team 选择自己的 **Personal Team**；
-   - 将 Bundle Identifier 改成自己唯一的名称，例如 `com.example.dictation`。
-5. 用数据线连接 iPhone 或 iPad，解锁、信任此电脑；第一次可能需要在「设置 > 隐私与安全性」启用「开发者模式」。
-6. 在 Xcode 顶栏的运行设备菜单选择这台设备，点运行按钮或按 `Command + R`。
+Use a Mac with Xcode and an iPhone or iPad running **iOS or iPadOS 16.0+**. The release supplies source code for a local build.
 
-免费 Apple 账户可以将 App 安装到自己的设备测试，但开发签名通常 7 天后失效，需要重新连接自己的 Mac 并运行一次。请以 Apple 当前规则为准。
+1. Add your Apple account in **Xcode → Settings → Accounts** and open [默写小程序.xcodeproj](默写小程序.xcodeproj/).
+2. Select the **默写小程序** target. In **Signing & Capabilities**, enable automatic signing, choose your **Personal Team**, and change the bundle identifier to one you own.
+3. Connect and unlock the phone or tablet, trust the Mac, and enable Developer Mode if prompted. Select the device in Xcode and press **Run**.
 
-## iPad 中文语音提示
+Personal Team builds require periodic re-signing. Follow Xcode's prompts if the development build expires. The installed app appears as **简单默**. The source lives in [默写小程序](默写小程序/), with [unit tests](默写小程序Tests/) and [UI tests](默写小程序UITests/).
 
-若 iPad 能朗读英文而无法朗读中文，请到「设置 > 通用 > 语言与地区」，将「简体中文」拖到 Preferred Languages / 首选语言的第一位，然后重新打开 App。旧版 iPadOS 在英文为首选语言时，可能无法为 App 正确选择默认中文朗读声音。
+## Related projects
 
-## 隐私
+- [Mac Dictation Helper](https://github.com/hutianyi/mac-dictation-helper) is a separate desktop app for spoken dictation with keyboard controls.
+- [Simple Learn](https://github.com/hutianyi/simple-learn) includes an integrated iPad version of 简单默. Its word splitting and timing rules differ.
 
-App 不收集、不上传任何内容。词语和设置只保存在当前设备的本地存储中；系统语音合成在设备上完成。
+## 中文说明与语音排查
 
-## 目录
+粘贴中文或英文词表后，简单默会逐词朗读，可重复和自动切词。旧版 iPadOS 如果能朗读英文却读不出中文，可在「设置 → 通用 → 语言与地区」把「简体中文」移到首选语言首位，再重新打开 App。
 
-- `默写小程序/`：App 源代码与资源
-- `默写小程序Tests/`：核心逻辑单元测试
-- `默写小程序UITests/`：基础界面测试
-- `Info.plist`：App 配置（包括后台音频模式）
+## License
 
-## 开源许可
-
-本仓库暂未附带开源许可证；保留所有权利。若你希望他人可自由修改、再发布或商用，请先联系仓库作者。
+No open-source license has been granted for this standalone repository. All rights are reserved. Contact the author for permission to modify, redistribute, or use the code commercially.
